@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../data/chapter_registry.dart';
 import '../models/difficulty.dart';
 import '../theme/app_theme.dart';
+import 'chapter_screen.dart';
 
-/// Hub de capítulos por dificuldade — placeholders até o conteúdo existir.
 class LevelHubScreen extends StatelessWidget {
   const LevelHubScreen({super.key, required this.difficulty});
 
@@ -38,16 +39,12 @@ class LevelHubScreen extends StatelessWidget {
                           children: [
                             Text(
                               difficulty.titlePt,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
+                              style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),
                             Text(
                               difficulty.subtitlePt,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
+                              style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(color: AppTheme.textMuted),
                             ),
                           ],
@@ -58,14 +55,18 @@ class LevelHubScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   _ChapterTile(
                     accent: accent,
+                    difficulty: difficulty,
                     chapterNumber: 1,
                     title: 'Capítulo 1 — Fundamentos de UI',
-                    locked: false,
-                    subtitle: 'Em construção: desafios e boss aparecem aqui.',
+                    locked: difficulty != Difficulty.beginner,
+                    subtitle: difficulty == Difficulty.beginner
+                        ? 'Widgets básicos, layout e boss (4 desafios).'
+                        : 'Conteúdo para este nível ainda em construção.',
                   ),
                   const SizedBox(height: 12),
                   _ChapterTile(
                     accent: accent,
+                    difficulty: difficulty,
                     chapterNumber: 2,
                     title: 'Capítulo 2 — Em breve',
                     locked: true,
@@ -84,6 +85,7 @@ class LevelHubScreen extends StatelessWidget {
 class _ChapterTile extends StatelessWidget {
   const _ChapterTile({
     required this.accent,
+    required this.difficulty,
     required this.chapterNumber,
     required this.title,
     required this.subtitle,
@@ -91,6 +93,7 @@ class _ChapterTile extends StatelessWidget {
   });
 
   final Color accent;
+  final Difficulty difficulty;
   final int chapterNumber;
   final String title;
   final String subtitle;
@@ -107,13 +110,25 @@ class _ChapterTile extends StatelessWidget {
           onTap: locked
               ? null
               : () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text(
-                        'Primeiro capítulo: conteúdo chegando nos próximos passos.',
+                  final spec = ChapterRegistry.chapter(
+                    difficulty,
+                    chapterNumber,
+                  );
+                  if (spec == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text(
+                          'Capítulo em preparação — volte em breve.',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: AppTheme.bgCard,
                       ),
-                      behavior: SnackBarBehavior.floating,
-                      backgroundColor: AppTheme.bgCard,
+                    );
+                    return;
+                  }
+                  Navigator.of(context).push<void>(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChapterScreen(spec: spec),
                     ),
                   );
                 },
@@ -134,9 +149,9 @@ class _ChapterTile extends StatelessWidget {
                   child: Text(
                     '$chapterNumber',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: locked ? AppTheme.textMuted : accent,
-                        ),
+                      fontWeight: FontWeight.bold,
+                      color: locked ? AppTheme.textMuted : accent,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -146,17 +161,16 @@ class _ChapterTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         subtitle,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: AppTheme.textMuted,
-                              height: 1.35,
-                            ),
+                          color: AppTheme.textMuted,
+                          height: 1.35,
+                        ),
                       ),
                     ],
                   ),
