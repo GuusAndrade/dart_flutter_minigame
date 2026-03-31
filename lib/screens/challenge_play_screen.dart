@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/challenge.dart';
 import '../theme/app_theme.dart';
+import '../utils/code_answer.dart';
 
 class ChallengePlayScreen extends StatefulWidget {
   const ChallengePlayScreen({
@@ -24,6 +25,7 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
   int? _fillChoiceIndex;
   String? _dragSelection;
   late List<String> _dragOrder;
+  TextEditingController? _codeController;
 
   Challenge get _c => widget.challenge;
 
@@ -36,6 +38,15 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
     } else {
       _dragOrder = [];
     }
+    if (p is CodeTypePayload) {
+      _codeController = TextEditingController();
+    }
+  }
+
+  @override
+  void dispose() {
+    _codeController?.dispose();
+    super.dispose();
   }
 
   bool get _canSubmit {
@@ -44,6 +55,8 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
       QuizPayload() => _quizSelection != null,
       CodeFillPayload() => _fillChoiceIndex != null,
       DragSinglePayload() => _dragSelection != null,
+      CodeTypePayload() =>
+        (_codeController?.text.trim().isNotEmpty ?? false),
     };
   }
 
@@ -53,6 +66,10 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
       QuizPayload(:final correctIndex) => _quizSelection == correctIndex,
       CodeFillPayload(:final correctIndex) => _fillChoiceIndex == correctIndex,
       DragSinglePayload(:final correct) => _dragSelection == correct,
+      CodeTypePayload(:final expected) => typedAnswerMatches(
+          _codeController?.text ?? '',
+          expected,
+        ),
     };
   }
 
@@ -263,6 +280,8 @@ class _ChallengePlayScreenState extends State<ChallengePlayScreen> {
                             dragOrder: _dragOrder,
                             onDragSelected: (s) =>
                                 setState(() => _dragSelection = s),
+                            codeController: _codeController,
+                            onCodeChanged: (_) => setState(() {}),
                           ),
                         ],
                       ),
@@ -324,6 +343,8 @@ class _PayloadBody extends StatelessWidget {
     required this.dragSelection,
     required this.dragOrder,
     required this.onDragSelected,
+    required this.codeController,
+    required this.onCodeChanged,
   });
 
   final ChallengePayload payload;
@@ -335,6 +356,8 @@ class _PayloadBody extends StatelessWidget {
   final String? dragSelection;
   final List<String> dragOrder;
   final ValueChanged<String> onDragSelected;
+  final TextEditingController? codeController;
+  final ValueChanged<String> onCodeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +380,12 @@ class _PayloadBody extends StatelessWidget {
           selection: dragSelection,
           order: dragOrder,
           onSelected: onDragSelected,
+        ),
+      final CodeTypePayload t => _CodeTypeBlock(
+          payload: t,
+          accent: accent,
+          controller: codeController,
+          onChanged: onCodeChanged,
         ),
     };
   }
@@ -484,6 +513,128 @@ class _CodeFillBlock extends StatelessWidget {
                     choices: payload.choices,
                     valueIndex: selection,
                     onChanged: onChanged,
+                  ),
+                ),
+                Text(
+                  payload.lineAfter,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CodeTypeBlock extends StatelessWidget {
+  const _CodeTypeBlock({
+    required this.payload,
+    required this.accent,
+    required this.controller,
+    required this.onChanged,
+  });
+
+  final CodeTypePayload payload;
+  final Color accent;
+  final TextEditingController? controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Digite o trecho (modo coding):',
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Dica: aceitamos pequenas variações de espaço e `;` no final.',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.textMuted,
+              ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: Colors.black.withValues(alpha: 0.35),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  payload.lineBefore,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                    height: 1.5,
+                    color: Colors.white70,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 220),
+                    child: SizedBox(
+                      height: 44,
+                      child: TextField(
+                        controller: controller,
+                        onChanged: onChanged,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 13,
+                          height: 1.4,
+                          color: Colors.white,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: payload.placeholder,
+                          hintStyle: TextStyle(
+                            fontFamily: 'monospace',
+                            color: AppTheme.textMuted,
+                          ),
+                          filled: true,
+                          fillColor: accent.withValues(alpha: 0.08),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(
+                              color: accent.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(
+                              color: accent.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(10),
+                            borderSide: BorderSide(color: accent, width: 1.2),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 10,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 Text(
