@@ -60,7 +60,7 @@ class LevelHubScreen extends StatelessWidget {
                     title: 'Capítulo 1 — Fundamentos de UI',
                     locked: difficulty != Difficulty.beginner,
                     subtitle: difficulty == Difficulty.beginner
-                        ? 'Widgets básicos, layout e boss (4 desafios).'
+                        ? 'Trilha longa no nível iniciante: quiz, arrastar, lacunas e coding.'
                         : 'Conteúdo para este nível ainda em construção.',
                   ),
                   const SizedBox(height: 12),
