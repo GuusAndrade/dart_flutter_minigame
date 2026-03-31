@@ -44,6 +44,20 @@ final class DragSinglePayload extends ChallengePayload {
   final String correct;
 }
 
+final class CodeTypePayload extends ChallengePayload {
+  const CodeTypePayload({
+    required this.lineBefore,
+    required this.lineAfter,
+    required this.expected,
+    this.placeholder = 'digite aqui',
+  });
+
+  final String lineBefore;
+  final String lineAfter;
+  final String expected;
+  final String placeholder;
+}
+
 class Challenge {
   const Challenge({
     required this.id,
